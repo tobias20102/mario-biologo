@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Bio Mario - Aventura Microscópica</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: #0d0d1a;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    font-family: 'Press Start 2P', cursive;
+    overflow: hidden;
+    color: #fff;
+  }
+  #game-container {
+    position: relative;
+    image-rendering: pixelated;
+    width: 800px;
+    height: 600px;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+    image-rendering: crisp-edges;
+    border: 4px solid #333;
+    box-shadow: 0 0 30px rgba(0,0,0,0.7);
+  }
+  .screen {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    background: rgba(0,0,0,0.92);
+    z-index: 20;
+    text-align: center;
+    transition: opacity 0.3s;
+  }
+  .hidden { display: none !important; }
+  .fade-out { opacity: 0; pointer-events: none; }
+  h1 { font-size: 32px; color: #4ecdc4; margin-bottom: 10px; text-shadow: 3px 3px 0 #0a6b63; animation: pulse 2s infinite; }
+  h2 { font-size: 20px; margin-bottom: 15px; }
+  p { font-size: 10px; margin: 10px 0; line-height: 1.6; max-width: 500px; }
+  .btn {
+    background: #4ecdc4;
+    border: 4px solid #0a6b63;
+    color: #fff;
+    padding: 14px 28px;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 11px;
+    cursor: pointer;
+    margin: 8px;
+    text-shadow: 2px 2px 0 #0a6b63;
+    transition: transform 0.1s, background 0.2s;
+    min-width: 220px;
+  }
+  .btn:hover { background: #3dbdb4; transform: scale(1.05); }
+  .btn:active { transform: translateY(2px) scale(1); }
+  .btn-secondary { background: #555; border-color: #333; text-shadow: 2px 2px 0 #333; }
+  .btn-secondary:hover { background: #666; }
+  .btn-danger { background: #e74c3c; border-color: #922b21; text-shadow: 2px 2px 0 #922b21; }
+  .btn-danger:hover { background: #c0392b; }
+  .green { color: #2ecc71; }
+  .red { color: #e74c3c; }
+  .yellow { color: #f1c40f; }
+  .blue { color: #4ecdc4; }
+  .orange { color: #e67e22; }
+  .subtitle { font-size: 12px; color: #aaa; margin-bottom: 30px; }
+  .controls-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px 24px;
+    font-size: 9px;
+    color: #aaa;
+    margin-top: 20px;
+    text-align: left;
+  }
+  .controls-grid span { white-space: nowrap; }
+  .controls-grid .key { color: #4ecdc4; }
+  #level-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 12px;
+    margin: 15px 0;
+  }
+  .level-card {
+    background: #1a1a2e;
+    border: 2px solid #333;
+    padding: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+    min-width: 180px;
+  }
+  .level-card:hover { border-color: #4ecdc4; transform: scale(1.05); }
+  .level-card.locked { opacity: 0.4; cursor: not-allowed; }
+  .level-card.locked:hover { border-color: #333; transform: none; }
+  .level-card h3 { font-size: 10px; color: #4ecdc4; margin-bottom: 4px; }
+  .level-card p { font-size: 8px; color: #888; margin: 0; }
+  .level-card .stars { color: #f1c40f; font-size: 10px; }
+  #settings-panel {
+    background: #1a1a2e;
+    border: 2px solid #333;
+    padding: 20px;
+    min-width: 320px;
+    max-width: 400px;
+  }
+  .setting-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 10px 0;
+    border-bottom: 1px solid #333;
+    font-size: 10px;
+  }
+  .setting-row:last-child { border-bottom: none; }
+  .setting-label { color: #ccc; }
+  .setting-value { color: #4ecdc4; }
+  input[type="range"] {
+    width: 120px;
+    accent-color: #4ecdc4;
+  }
+  select {
+    background: #1a1a2e;
+    color: #fff;
+    border: 2px solid #4ecdc4;
+    font-family: 'Press Start 2P', cursive;
+    font-size: 9px;
+    padding: 4px;
+  }
+  #ui-overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 10;
+  }
+  .ui-top {
+    position: absolute;
+    top: 8px; left: 8px;
+    color: #fff;
+    font-size: 11px;
+    text-shadow: 2px 2px 0 #000;
+    line-height: 1.6;
+  }
+  .ui-top-right {
+    position: absolute;
+    top: 8px; right: 8px;
+    color: #fff;
+    font-size: 11px;
+    text-shadow: 2px 2px 0 #000;
+    text-align: right;
+    line-height: 1.6;
+  }
+  .ui-bottom {
+    position: absolute;
+    bottom: 8px; left: 50%;
+    transform: translateX(-50%);
+    color: #fff;
+    font-size: 9px;
+    text-shadow: 2px 2px 0 #000;
+    z-index: 10;
+    text-align: center;
+  }
+  #fps-counter {
+    position: absolute;
+    top: 8px; right: 8px;
+    color: #0f0;
+    font-size: 10px;
+    text-shadow: 1px 1px 0 #000;
+    z-index: 15;
+    display: none;
+  }
+  .progress-bar {
+    width: 100%;
+    height: 6px;
+    background: #333;
+    margin-top: 4px;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .progress-fill {
+    height: 100%;
+    background: #4ecdc4;
+    transition: width 0.3s;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.05); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-10px); }
+  }
+  .float-anim { animation: float 3s ease-in-out infinite; }
+  .star-icon { color: #f1c40f; }
+  .lock-icon { color: #e74c3c; }
+  #vitamin-bar {
+    position: absolute;
+    bottom: 8px; left: 8px;
+    display: flex;
+    gap: 4px;
+  }
+  .vitamin-slot {
+    width: 20px; height: 20px;
+    border: 2px solid #555;
+    border-radius: 50%;
+    background: #222;
+  }
+  .vitamin-slot.filled {
+    border-color: #f1c40f;
+    background: #f1c40f;
+  }
+  #touch-controls {
+    position: absolute;
+    bottom: 0; left: 0; width: 100%; height: 100%;
+    pointer-events: none;
+    z-index: 15;
+    display: none;
+  }
+  .touch-btn {
+    position: absolute;
+    pointer-events: auto;
+    background: rgba(255,255,255,0.15);
+    border: 2px solid rgba(255,255,255,0.3);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #fff;
+    font-size: 20px;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .touch-btn:active { background: rgba(255,255,255,0.35); }
+  @media (max-width: 850px) {
+    #game-container { width: 100vw; height: 75vw; }
+    #touch-controls { display: block; }
+  }
+</style>
+</head>
+<body>
+<div id="game-container">
+  <canvas id="game" width="800" height="600"></canvas>
+  <div id="fps-counter">FPS: 60</div>
+  <div id="ui-overlay" class="hidden">
+    <div class="ui-top">
+      <div>MUNDO <span id="level-display">1-1</span></div>
+      <div>VIDAS x<span id="lives-display">3</span></div>
+      <div>PUNTOS <span id="score-display">0</span></div>
+    </div>
+    <div class="ui-top-right">
+      <div>TIEMPO <span id="time-display">300</span></div>
+      <div>MONEDAS <span id="coins-display">0</span></div>
+    </div>
+    <div class="ui-bottom"><span id="controls-hint">A/D Mover | W Saltar | F/X Disparar | ESP Correr | P Pausa</span></div>
+    <div id="vitamin-bar"></div>
+  </div>
+  <div id="touch-controls" class="hidden">
+    <div class="touch-btn" id="touch-left" style="left:10px;bottom:60px;width:60px;height:60px;">←</div>
+    <div class="touch-btn" id="touch-right" style="left:80px;bottom:60px;width:60px;height:60px;">→</div>
+    <div class="touch-btn" id="touch-jump" style="right:80px;bottom:60px;width:60px;height:60px;">↑</div>
+    <div class="touch-btn" id="touch-shoot" style="right:10px;bottom:60px;width:60px;height:60px;">●</div>
+    <div class="touch-btn" id="touch-run" style="right:80px;bottom:130px;width:50px;height:50px;font-size:14px;">CORRER</div>
+  </div>
+  <div id="menu-screen" class="screen">
+    <div class="float-anim"><h1>🦠 BIO MARIO</h1><p class="subtitle">Aventura Microscópica</p></div>
+    <button class="btn" id="btn-play">▶ JUGAR</button>
+    <button class="btn btn-secondary" id="btn-levels">🗺 NIVELES</button>
+    <button class="btn btn-secondary" id="btn-settings">⚙ AJUSTES</button>
+    <div class="controls-grid">
+      <span><span class="key">A/D</span> Mover</span><span><span class="key">W</span> Saltar</span>
+      <span><span class="key">ESPACIO</span> Correr</span><span><span class="key">F/X</span> Disparar Vitamina</span>
+      <span><span class="key">P</span> Pausa</span><span><span class="key">ESC</span> Menú</span>
+    </div>
+  </div>
+  <div id="level-select-screen" class="screen hidden">
+    <h2>🗺 SELECCIONAR NIVEL</h2>
+    <div id="level-grid"></div>
+    <button class="btn btn-secondary" id="btn-back-menu">← VOLVER</button>
+  </div>
+  <div id="settings-screen" class="screen hidden">
+    <h2>⚙ AJUSTES</h2>
+    <div id="settings-panel">
+      <div class="setting-row"><span class="setting-label">🎵 Música</span><input type="range" id="vol-music" min="0" max="100" value="60"></div>
+      <div class="setting-row"><span class="setting-label">🔊 Efectos</span><input type="range" id="vol-sfx" min="0" max="100" value="80"></div>
+      <div class="setting-row"><span class="setting-label">🎨 Calidad</span><select id="quality-select"><option value="low">Baja</option><option value="medium" selected>Media</option><option value="high">Alta</option></select></div>
+      <div class="setting-row"><span class="setting-label">📊 Mostrar FPS</span><select id="fps-select"><option value="off" selected>No</option><option value="on">Sí</option></select></div>
+      <div class="setting-row"><span class="setting-label">🔲 Pantalla Completa</span><select id="fullscreen-select"><option value="off" selected>No</option><option value="on">Sí</option></select></div>
+      <div class="setting-row"><span class="setting-label">🎮 Vibración</span><select id="vibration-select"><option value="on" selected>Sí</option><option value="off">No</option></select></div>
+      <div class="setting-row"><span class="setting-label">🎯 Dificultad</span><select id="difficulty-select"><option value="easy">Fácil</option><option value="normal" selected>Normal</option><option value="hard">Difícil</option></select></div>
+    </div>
+    <button class="btn btn-secondary" id="btn-back-settings">← VOLVER</button>
+  </div>
+  <div id="pause-screen" class="screen hidden">
+    <h2 class="blue">PAUSA</h2>
+    <button class="btn" id="btn-resume">▶ CONTINUAR</button>
+    <button class="btn btn-secondary" id="btn-restart">↻ REINICIAR</button>
+    <button class="btn btn-secondary" id="btn-pause-settings">⚙ AJUSTES</button>
+    <button class="btn btn-secondary" id="btn-pause-menu">🏠 MENÚ</button>
+  </div>
+  <div id="game-over-screen" class="screen hidden">
+    <h2 class="red">FIN DEL JUEGO</h2>
+    <p>La infección ha vencido...</p>
+    <p>Puntaje: <span id="final-score">0</span></p>
+    <button class="btn" id="btn-retry">↻ REINTENTAR</button>
+    <button class="btn btn-secondary" id="btn-go-menu">🏠 MENÚ</button>
+  </div>
+  <div id="level-complete-screen" class="screen hidden">
+    <h2 class="green">NIVEL COMPLETADO!</h2>
+    <p id="level-msg">Has atravesado la membrana!</p>
+    <p>Bonus Tiempo: <span id="bonus-time">0</span></p>
+    <button class="btn" id="btn-next-level">SIGUIENTE NIVEL →</button>
+  </div>
+  <div id="win-screen" class="screen hidden">
+    <h1 class="yellow">VICTORIA!</h1>
+    <p>Has salvado la célula!</p>
+    <p>Puntaje Final: <span id="win-score">0</span></p>
+    <p>Vidas: <span id="win-lives">0</span></p>
+    <button class="btn" id="btn-play-again">JUGAR DE NUEVO</button>
+    <button class="btn btn-secondary" id="btn-win-menu">🏠 MENÚ</button>
+  </div>
+</div>
+<script>
+// ===== AUDIO ENGINE =====
+const AudioEngine = {
+  ctx: null, master: null, musicGain: null, sfxGain: null,
+  musicPlaying: false, musicNote: 0, musicInterval: null,
+  notes: {
+    menu: [262,330,392,523,392,330,262,196,262,330,392,523,659,784,659,523],
+    level1: [330,392,440,392,330,294,262,294,330,392,440,523,440,392,330,294],
+    level2: [294,349,392,440,392,349,294,262,294,330,349,392,440,392,349,330],
+    level3: [262,311,349,392,349,311,262,233,262,294,311,349,392,349,311,262],
+    level4: [220,262,294,330,294,262,220,196,220,262,294,330,349,330,294,262],
+    win: [523,587,659,784,659,587,523,784,659,587,523,440,392,440,523,659],
+    die: [330,311,294,277,262,247,233,220,208,196,185,175,165,156,147,139]
+  },
+  init() {
+    try {
+      this.ctx = new (window.AudioContext||window.webkitAudioContext)();
+      this.master = this.ctx.createGain();
+      this.master.connect(this.ctx.destination);
+      this.musicGain = this.ctx.createGain();
+      this.musicGain.connect(this.master);
+      this.sfxGain = this.ctx.createGain();
+      this.sfxGain.connect(this.master);
+      this.updateVolumes();
+    } catch(e) { console.warn('Audio no disponible'); }
+  },
+  updateVolumes() {
+    if (!this.ctx) return;
+    const mv = parseInt(document.getElementById('vol-music').value) / 100;
+    const sv = parseInt(document.getElementById('vol-sfx').value) / 100;
+    this.musicGain.gain.value = mv;
+    this.sfxGain.gain.value = sv;
+  },
+  playTone(freq, dur, type, vol) {
+    if (!this.ctx) return;
+    type = type || 'square'; vol = vol || 0.1;
+    const osc = this.ctx.createOscillator();
+    const gain = this.ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.value = vol;
+    osc.connect(gain);
+    gain.connect(this.sfxGain);
+    osc.start();
+    gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + dur);
+    osc.stop(this.ctx.currentTime + dur);
+  },
+  playSound(name) {
+    if (!this.ctx) return;
+    switch(name) {
+      case 'jump': this.playTone(400, 0.15, 'square', 0.08); setTimeout(()=>this.playTone(600, 0.15, 'square', 0.08), 50); break;
+      case 'coin': this.playTone(900, 0.1, 'sine', 0.1); setTimeout(()=>this.playTone(1200, 0.2, 'sine', 0.1), 80); break;
+      case 'powerup': this.playTone(440, 0.1, 'square', 0.08); setTimeout(()=>this.playTone(554, 0.1), 100); setTimeout(()=>this.playTone(659, 0.2), 200); break;
+      case 'break': this.playTone(200, 0.1, 'sawtooth', 0.15); setTimeout(()=>this.playTone(150, 0.15, 'sawtooth', 0.15), 50); break;
+      case 'stomp': this.playTone(180, 0.15, 'square', 0.12); break;
+      case 'shoot': this.playTone(700, 0.1, 'square', 0.08); setTimeout(()=>this.playTone(900, 0.1, 'square', 0.06), 60); break;
+      case 'hit': this.playTone(150, 0.3, 'sawtooth', 0.15); break;
+      case 'die': this.playTone(400, 0.3, 'square', 0.1); setTimeout(()=>this.playTone(300, 0.3), 300); setTimeout(()=>this.playTone(200, 0.5), 600); break;
+      case 'levelComplete': this.playTone(523, 0.2, 'square', 0.08); setTimeout(()=>this.playTone(659, 0.2), 200); setTimeout(()=>this.playTone(784, 0.2), 400); setTimeout(()=>this.playTone(1047, 0.4), 600); break;
+      case 'pause': this.playTone(400, 0.1, 'triangle', 0.08); break;
+      case 'select': this.playTone(600, 0.08, 'sine', 0.08); break;
+      case 'flag': this.playTone(523, 0.15, 'square', 0.08); setTimeout(()=>this.playTone(659, 0.15), 150); setTimeout(()=>this.playTone(784, 0.3), 300); break;
+    }
+  },
+  startMusic(trackName) {
+    if (!this.ctx) return;
+    this.stopMusic();
+    this.musicPlaying = true;
+    this.musicNote = 0;
+    const notes = this.notes[trackName] || this.notes.menu;
+    const step = trackName === 'die' ? 120 : 180;
+    this.musicInterval = setInterval(() => {
+      if (!this.musicPlaying || !this.ctx) return;
+      const freq = notes[this.musicNote % notes.length];
+      if (freq) {
+        const osc = this.ctx.createOscillator();
+        const gain = this.ctx.createGain();
+        osc.type = trackName === 'menu' ? 'sine' : 'square';
+        osc.frequency.value = freq;
+        gain.gain.value = trackName === 'menu' ? 0.06 : 0.04;
+        osc.connect(gain);
+        gain.connect(this.musicGain);
+        osc.start();
+        gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + 0.15);
+        osc.stop(this.ctx.currentTime + 0.15);
+      }
+      this.musicNote++;
+    }, step);
+  },
+  stopMusic() {
+    this.musicPlaying = false;
+    if (this.musicInterval) { clearInterval(this.musicInterval); this.musicInterval = null; }
+  }
+};
+
+// ===== CONFIG =====
+const Config = {
+  PIXEL: 3, TILE: 48, GRAVITY: 0.5, JUMP: -11, WALK: 3.5, RUN: 6,
+  quality: 'medium', showFPS: false, difficulty: 'normal',
+  getDiffMult() { return this.difficulty === 'easy' ? 0.6 : this.difficulty === 'hard' ? 1.5 : 1; }
+};
+const C = {
+  skin:'#ffdbac', hair:'#5a3a1a', white:'#fff', black:'#000', red:'#e74c3c',
+  blue:'#3498db', green:'#2ecc71', darkGreen:'#27ae60', yellow:'#f1c40f',
+  brown:'#8B4513', purple:'#9b59b6', pink:'#ff69b4', cyan:'#00ced1',
+  orange:'#e67e22', gray:'#7f8c8d', darkGray:'#2c3e50', lightBlue:'#aed6f1',
+  bg1:'#1a1a3e', bg2:'#d5f5e3', bg3:'#2c0a2c', bg4:'#1a0a0a',
+  bact:'#7cfc00', virus:'#ff00ff', gold:'#f39c12', blood:'#c0392b',
+  cellWall:'#e8b4b8', cellDark:'#c08088', dnaBlue:'#2980b9', dnaRed:'#c0392b',
+  cyto:'#d5f5e3', mito:'#e67e22', pipeG:'#2ecc71', pipeO:'#e67e22',
+  pipeP:'#9b59b6', pipeR:'#e74c3c', brick:'#a0522d', sky1:'#1a1a3e',
+  sky2:'#87CEEB', sky3:'#2d0a2d', sky4:'#1a0505', cloud:'#ffffff40',
+  star:'#ffffff80', vitamin:'#FFD700'
+};
+
+// ===== INPUT =====
+const Input = { keys: {}, pressed: {}, justPressed: {} };
+window.addEventListener('keydown', e => {
+  if (!Input.keys[e.key]) Input.justPressed[e.key] = true;
+  Input.keys[e.key] = true;
+  Input.pressed[e.key] = true;
+});
+window.addEventListener('keyup', e => { Input.keys[e.key] = false; Input.pressed[e.key] = false; });
+function isDown(k) { return !!Input.keys[k]; }
+function isPressed(k) { const v = Input.justPressed[k]; Input.justPressed[k] = false; return v; }
+
+function setupTouch(id, key) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.addEventListener('touchstart', e => { e.preventDefault(); Input.keys[key] = true; Input.justPressed[key] = true; });
+  el.addEventListener('touchend', e => { e.preventDefault(); Input.keys[key] = false; });
+}
+setupTouch('touch-left','a'); setupTouch('touch-right','d');
+setupTouch('touch-jump','w'); setupTouch('touch-shoot','f');
+setupTouch('touch-run',' ');
+
+// ===== GAME STATE =====
+let gameState = 'menu';
+let currentLevel = 0, lives = 3, score = 0, coins = 0, timeLeft = 300;
+let timerInterval = null, frameId = null, cameraX = 0, levelWidth = 0;
+let lastTime = 0, frameCount = 0, fpsTime = 0, fps = 60;
+let platforms = [], enemies = [], items = [], particles = [], projectiles = [];
+let flag = null, shakeTimer = 0, unlockedLevels = 1;
+
+const player = {
+  x: 100, y: 300, w: 42, h: 48, vx: 0, vy: 0, onGround: false,
+  facingRight: true, invincible: 0, powerUp: 0, animFrame: 0, animTimer: 0,
+  dead: false, deadTimer: 0, canShoot: false, shootCooldown: 0, vitamins: 0, maxVitamins: 5
+};
+
+// ===== LEVELS =====
+const levels = [
+  {
+    name: "1-1 MEMBRANA", desc: "Atraviesa la barrera celular",
+    width: 3600, bg: C.sky1, time: 300, groundType: 'cell-ground',
+    platforms: [
+      {x:0,y:440,w:900,h:160,t:'cell-ground'},{x:1000,y:440,w:500,h:160,t:'cell-ground'},{x:1600,y:440,w:700,h:160,t:'cell-ground'},{x:2500,y:440,w:1100,h:160,t:'cell-ground'},
+      {x:220,y:340,w:144,h:16,t:'lipid'},{x:460,y:280,w:144,h:16,t:'lipid'},{x:720,y:220,w:192,h:16,t:'lipid'},{x:1100,y:340,w:144,h:16,t:'lipid'},{x:1400,y:260,w:160,h:16,t:'lipid'},{x:1800,y:340,w:144,h:16,t:'lipid'},{x:2100,y:260,w:160,h:16,t:'lipid'},{x:2600,y:340,w:192,h:16,t:'lipid'},{x:3000,y:280,w:144,h:16,t:'lipid'},{x:3300,y:220,w:192,h:16,t:'lipid'},
+      {x:400,y:220,w:36,h:36,t:'cell-brick'},{x:440,y:220,w:36,h:36,t:'cell-brick'},{x:480,y:220,w:36,h:36,t:'cell-brick',item:'vitamin'},{x:520,y:220,w:36,h:36,t:'cell-brick'},{x:1480,y:180,w:36,h:36,t:'cell-brick',item:'vitamin'},{x:1900,y:220,w:36,h:36,t:'cell-brick',item:'antibody'},{x:3400,y:180,w:36,h:36,t:'cell-brick',item:'vitamin'},
+      {x:600,y:376,w:48,h:64,t:'pipe-green'},{x:1700,y:376,w:48,h:64,t:'pipe-green'},{x:2700,y:376,w:48,h:64,t:'pipe-green'}
+    ],
+    enemies: [
+      {x:350,y:408,t:'bacteria',w:48,h:48},{x:650,y:408,t:'bacteria',w:48,h:48},{x:1150,y:408,t:'bacteria',w:48,h:48},{x:1550,y:408,t:'bacteria',w:48,h:48},{x:2400,y:408,t:'bacteria',w:48,h:48},{x:2900,y:408,t:'bacteria',w:48,h:48},{x:500,y:200,t:'virus',w:42,h:42},{x:1350,y:408,t:'bacteria',w:48,h:48},{x:2000,y:408,t:'bacteria',w:48,h:48}
+    ],
+    items: [
+      {x:250,y:380,t:'coin'},{x:290,y:380,t:'coin'},{x:330,y:380,t:'coin'},{x:1150,y:280,t:'coin'},{x:1190,y:280,t:'coin'},{x:1230,y:280,t:'coin'},{x:2700,y:280,t:'coin'},{x:2740,y:280,t:'coin'},{x:2780,y:280,t:'coin'},{x:3400,y:380,t:'coin'},{x:3440,y:380,t:'coin'},{x:3480,y:380,t:'coin'}
+    ],
+    flagX: 3450
+  },
+  {
+    name: "1-2 CITOPLASMA", desc: "Navega el interior celular",
+    width: 4000, bg: C.sky2, time: 360, groundType: 'cyto-ground',
+    platforms: [
+      {x:0,y:440,w:700,h:160,t:'cyto-ground'},{x:820,y:440,w:600,h:160,t:'cyto-ground'},{x:1520,y:440,w:500,h:160,t:'cyto-ground'},{x:2160,y:440,w:700,h:160,t:'cyto-ground'},{x:3000,y:440,w:1000,h:160,t:'cyto-ground'},
+      {x:280,y:340,w:160,h:16,t:'mito'},{x:560,y:260,w:128,h:16,t:'mito'},{x:920,y:320,w:160,h:16,t:'mito'},{x:1260,y:200,w:128,h:16,t:'mito'},{x:1700,y:340,w:192,h:16,t:'mito'},{x:2000,y:260,w:160,h:16,t:'mito'},{x:2320,y:200,w:128,h:16,t:'mito'},{x:2680,y:320,w:160,h:16,t:'mito'},{x:2900,y:260,w:192,h:16,t:'mito'},{x:3200,y:340,w:160,h:16,t:'mito'},{x:3400,y:260,w:128,h:16,t:'mito'},
+      {x:520,y:160,w:36,h:36,t:'cyto-brick',item:'vitamin'},{x:620,y:160,w:36,h:36,t:'cyto-brick'},{x:720,y:160,w:36,h:36,t:'cyto-brick',item:'antibody'},{x:1800,y:220,w:36,h:36,t:'cyto-brick',item:'vitamin'},{x:3100,y:160,w:36,h:36,t:'cyto-brick'},{x:3400,y:160,w:36,h:36,t:'cyto-brick',item:'antibody'},
+      {x:460,y:376,w:48,h:64,t:'pipe-orange'},{x:1600,y:376,w:48,h:64,t:'pipe-orange'},{x:2400,y:376,w:48,h:64,t:'pipe-orange'},{x:3200,y:376,w:48,h:64,t:'pipe-orange'}
+    ],
+    enemies: [
+      {x:400,y:408,t:'bacteria',w:48,h:48},{x:950,y:408,t:'bacteria',w:48,h:48},{x:1700,y:408,t:'bacteria',w:48,h:48},{x:2300,y:408,t:'bacteria',w:48,h:48},{x:3100,y:408,t:'bacteria',w:48,h:48},{x:3500,y:408,t:'bacteria',w:48,h:48},{x:700,y:200,t:'virus',w:42,h:42},{x:1400,y:408,t:'bacteria',w:48,h:48},{x:2000,y:408,t:'bacteria',w:48,h:48},{x:2600,y:408,t:'bacteria',w:48,h:48},{x:800,y:160,t:'virus',w:42,h:42},{x:2100,y:160,t:'virus',w:42,h:42},{x:3700,y:408,t:'bacteria',w:48,h:48}
+    ],
+    items: [
+      {x:350,y:380,t:'coin'},{x:390,y:380,t:'coin'},{x:430,y:380,t:'coin'},{x:1200,y:260,t:'coin'},{x:1240,y:260,t:'coin'},{x:1280,y:260,t:'coin'},{x:2800,y:260,t:'coin'},{x:2840,y:260,t:'coin'},{x:2880,y:260,t:'coin'},{x:3600,y:380,t:'coin'},{x:3640,y:380,t:'coin'},{x:3680,y:380,t:'coin'}
+    ],
+    flagX: 3850
+  },
+  {
+    name: "1-3 DNA", desc: "Descifra el codigo genetico",
+    width: 4400, bg: C.sky3, time: 400, groundType: 'dna-ground',
+    platforms: [
+      {x:0,y:440,w:600,h:160,t:'dna-ground'},{x:750,y:440,w:500,h:160,t:'dna-ground'},{x:1350,y:440,w:400,h:160,t:'dna-ground'},{x:1900,y:440,w:600,h:160,t:'dna-ground'},{x:2700,y:440,w:500,h:160,t:'dna-ground'},{x:3400,y:440,w:600,h:160,t:'dna-ground'},
+      {x:240,y:340,w:128,h:16,t:'dna-blue'},{x:480,y:260,w:160,h:16,t:'dna-red'},{x:800,y:300,w:128,h:16,t:'dna-blue'},{x:1050,y:220,w:160,h:16,t:'dna-red'},{x:1500,y:340,w:160,h:16,t:'dna-blue'},{x:1750,y:260,w:128,h:16,t:'dna-red'},{x:2100,y:340,w:160,h:16,t:'dna-blue'},{x:2400,y:260,w:128,h:16,t:'dna-red'},{x:2850,y:300,w:160,h:16,t:'dna-blue'},{x:3050,y:220,w:128,h:16,t:'dna-red'},{x:3500,y:340,w:160,h:16,t:'dna-blue'},{x:3700,y:260,w:128,h:16,t:'dna-red'},
+      {x:420,y:160,w:36,h:36,t:'dna-brick',item:'vitamin'},{x:520,y:160,w:36,h:36,t:'dna-brick'},{x:620,y:160,w:36,h:36,t:'dna-brick',item:'antibody'},{x:1850,y:220,w:36,h:36,t:'dna-brick',item:'vitamin'},{x:2100,y:160,w:36,h:36,t:'dna-brick'},{x:3600,y:160,w:36,h:36,t:'dna-brick',item:'antibody'},{x:3800,y:160,w:36,h:36,t:'dna-brick'},{x:4000,y:160,w:36,h:36,t:'dna-brick',item:'vitamin'},
+      {x:420,y:376,w:48,h:64,t:'pipe-purple'},{x:1350,y:376,w:48,h:64,t:'pipe-purple'},{x:2200,y:376,w:48,h:64,t:'pipe-purple'},{x:3100,y:376,w:48,h:64,t:'pipe-purple'}
+    ],
+    enemies: [
+      {x:350,y:408,t:'bacteria',w:48,h:48},{x:900,y:408,t:'bacteria',w:48,h:48},{x:1500,y:408,t:'bacteria',w:48,h:48},{x:2100,y:408,t:'bacteria',w:48,h:48},{x:2900,y:408,t:'bacteria',w:48,h:48},{x:3500,y:408,t:'bacteria',w:48,h:48},{x:4100,y:408,t:'bacteria',w:48,h:48},{x:600,y:200,t:'virus',w:42,h:42},{x:1200,y:408,t:'bacteria',w:48,h:48},{x:1800,y:408,t:'bacteria',w:48,h:48},{x:2500,y:408,t:'bacteria',w:48,h:48},{x:3300,y:408,t:'bacteria',w:48,h:48},{x:1700,y:160,t:'virus',w:42,h:42},{x:2800,y:160,t:'virus',w:42,h:42},{x:3900,y:408,t:'bacteria',w:48,h:48}
+    ],
+    items: [
+      {x:300,y:380,t:'coin'},{x:340,y:380,t:'coin'},{x:380,y:380,t:'coin'},{x:1600,y:280,t:'coin'},{x:1640,y:280,t:'coin'},{x:1680,y:280,t:'coin'},{x:3000,y:280,t:'coin'},{x:3040,y:280,t:'coin'},{x:3080,y:280,t:'coin'},{x:3900,y:380,t:'coin'},{x:3940,y:380,t:'coin'},{x:3980,y:380,t:'coin'}
+    ],
+    flagX: 4250
+  },
+  {
+    name: "1-4 NUCLEO", desc: "Conquista el corazon de la celula",
+    width: 3800, bg: C.sky4, time: 400, groundType: 'nucleus-ground',
+    platforms: [
+      {x:0,y:440,w:500,h:160,t:'nucleus-ground'},{x:620,y:440,w:400,h:160,t:'nucleus-ground'},{x:1100,y:440,w:300,h:160,t:'nucleus-ground'},{x:1500,y:440,w:400,h:160,t:'nucleus-ground'},{x:2000,y:440,w:500,h:160,t:'nucleus-ground'},{x:2600,y:440,w:400,h:160,t:'nucleus-ground'},{x:3100,y:440,w:700,h:160,t:'nucleus-ground'},
+      {x:200,y:340,w:128,h:16,t:'gold'},{x:450,y:260,w:160,h:16,t:'gold'},{x:800,y:300,w:128,h:16,t:'gold'},{x:1150,y:220,w:160,h:16,t:'gold'},{x:1600,y:340,w:160,h:16,t:'gold'},{x:1900,y:260,w:128,h:16,t:'gold'},{x:2200,y:340,w:160,h:16,t:'gold'},{x:2500,y:260,w:128,h:16,t:'gold'},{x:2800,y:300,w:160,h:16,t:'gold'},{x:3100,y:220,w:128,h:16,t:'gold'},
+      {x:350,y:160,w:36,h:36,t:'nucleus-brick',item:'vitamin'},{x:450,y:160,w:36,h:36,t:'nucleus-brick'},{x:550,y:160,w:36,h:36,t:'nucleus-brick',item:'antibody'},{x:1700,y:220,w:36,h:36,t:'nucleus-brick',item:'vitamin'},{x:2000,y:160,w:36,h:36,t:'nucleus-brick'},{x:2900,y:160,w:36,h:36,t:'nucleus-brick',item:'antibody'},{x:3300,y:160,w:36,h:36,t:'nucleus-brick'},{x:3500,y:160,w:36,h:36,t:'nucleus-brick',item:'antibody'},
+      {x:350,y:376,w:48,h:64,t:'pipe-red'},{x:1200,y:376,w:48,h:64,t:'pipe-red'},{x:2000,y:376,w:48,h:64,t:'pipe-red'},{x:2700,y:376,w:48,h:64,t:'pipe-red'}
+    ],
+    enemies: [
+      {x:300,y:408,t:'bacteria',w:48,h:48},{x:750,y:408,t:'bacteria',w:48,h:48},{x:1200,y:408,t:'bacteria',w:48,h:48},{x:1700,y:408,t:'bacteria',w:48,h:48},{x:2200,y:408,t:'bacteria',w:48,h:48},{x:2800,y:408,t:'bacteria',w:48,h:48},{x:3300,y:408,t:'bacteria',w:48,h:48},{x:500,y:200,t:'virus',w:42,h:42},{x:950,y:408,t:'bacteria',w:48,h:48},{x:1400,y:408,t:'bacteria',w:48,h:48},{x:1900,y:408,t:'bacteria',w:48,h:48},{x:2500,y:408,t:'bacteria',w:48,h:48},{x:3000,y:408,t:'bacteria',w:48,h:48},{x:700,y:160,t:'virus',w:42,h:42},{x:1800,y:160,t:'virus',w:42,h:42},{x:2600,y:160,t:'virus',w:42,h:42},{x:3600,y:408,t:'bacteria',w:48,h:48}
+    ],
+    items: [
+      {x:250,y:380,t:'coin'},{x:290,y:380,t:'coin'},{x:330,y:380,t:'coin'},{x:1400,y:280,t:'coin'},{x:1440,y:280,t:'coin'},{x:1480,y:280,t:'coin'},{x:2600,y:280,t:'coin'},{x:2640,y:280,t:'coin'},{x:2680,y:280,t:'coin'},{x:3300,y:380,t:'coin'},{x:3340,y:380,t:'coin'},{x:3380,y:380,t:'coin'}
+    ],
+    flagX: 3650
+  }
+];
+
+// ===== UTILITIES =====
+function rectHit(a,b){ return a.x<b.x+b.w && a.x+a.w>b.x && a.y<b.y+b.h && a.y+a.h>b.y; }
+function clamp(v,lo,hi){ return Math.max(lo,Math.min(hi,v)); }
+function rand(lo,hi){ return Math.random()*(hi-lo)+lo; }
+function spawnParticles(x,y,color,count,opts){
+  opts = opts || {};
+  for(var i=0;i<count;i++){
+    particles.push({
+      x:x, y:y,
+      vx:(Math.random()-0.5)*(opts.vx||6), vy:(Math.random()-1)*(opts.vy||6),
+      size:2+Math.random()*4, color:color, life:30+Math.random()*30, maxLife:30+Math.random()*30,
+      gravity:opts.gravity||0.2
+    });
+  }
+}
+
+// ===== DRAW HELPERS =====
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+
+// ===== SPRITE IMAGES =====
+const Sprites = {
+  scientist: null, enemies: null, loaded: false,
+  init() {
+    this.scientist = new Image(); this.scientist.src = 'scientist_sprites.png';
+    this.enemies = new Image(); this.enemies.src = 'enemy_sprites.png';
+    var check = () => { if(this.scientist.complete && this.enemies.complete) this.loaded = true; };
+    this.scientist.onload = check; this.enemies.onload = check;
+    setTimeout(check, 100);
+  },
+  SF: { w: 95, h: 112 }, // scientist frame size
+  EF: { w: 137, h: 130 } // enemy frame size
+};
+Sprites.init();
+ctx.imageSmoothingEnabled = false;
+
+// Force sprite reload check every frame until loaded
+function checkSpritesLoaded(){
+  if(!Sprites.loaded && Sprites.scientist && Sprites.enemies){
+    if(Sprites.scientist.complete && Sprites.enemies.complete && Sprites.scientist.naturalWidth>0 && Sprites.enemies.naturalWidth>0){
+      Sprites.loaded = true;
+    }
+  }
+}
+
+function drawShadow(x,y,w,h,cx){
+  var px = Math.floor(x-cx+w/2), py = Math.floor(y+h);
+  ctx.fillStyle = 'rgba(0,0,0,0.25)';
+  ctx.beginPath(); ctx.ellipse(px,py+2,w/2,4,0,0,Math.PI*2); ctx.fill();
+}
+
+function drawRect(x,y,w,h,color,cx){ ctx.fillStyle=color; ctx.fillRect(Math.floor(x-cx),Math.floor(y),Math.floor(w),Math.floor(h)); }
+function drawCircle(cx2,cy2,r,color,camX){ 
+  ctx.fillStyle=color; ctx.beginPath(); ctx.arc(Math.floor(cx2-camX),Math.floor(cy2),r,0,Math.PI*2); ctx.fill(); 
+}
+function drawPixelText(text,x,y,size,color,cx){ 
+  cx = cx || 0; ctx.fillStyle=color; ctx.font=size+"px 'Press Start 2P'"; ctx.fillText(text,Math.floor(x-cx),Math.floor(y)); 
+}
+
+// ===== BACKGROUNDS =====
+var bgStars=[], bgClouds=[];
+function initBackgrounds(){
+  bgStars=[]; bgClouds=[];
+  for(var i=0;i<60;i++) bgStars.push({x:rand(0,4000),y:rand(0,350),s:rand(0.5,2),sp:rand(0.1,0.3)});
+  for(var i=0;i<15;i++) bgClouds.push({x:rand(0,4000),y:rand(20,180),w:rand(80,200),sp:rand(0.05,0.15)});
+}
+function drawBackgrounds(levelIdx,cx){
+  var lvl = levels[levelIdx];
+  var q = Config.quality;
+  ctx.fillStyle = lvl.bg;
+  ctx.fillRect(0,0,canvas.width,canvas.height);
+  
+  if(q!=='low'){
+    ctx.fillStyle = C.star;
+    for(var i=0;i<bgStars.length;i++){
+      var s = bgStars[i];
+      var px = ((s.x - cx*s.sp) % 4000 + 4000) % 4000;
+      if(px < canvas.width+10) drawCircle(px+5,s.y,s.s,C.star,0);
+    }
+  }
+  
+  if(q!=='low'){
+    ctx.fillStyle = C.cloud;
+    for(var i=0;i<bgClouds.length;i++){
+      var c = bgClouds[i];
+      var px = ((c.x - cx*0.05) % 4200 + 4200) % 4200 - 100;
+      if(px < canvas.width+200){
+        ctx.beginPath(); ctx.ellipse(Math.floor(px),Math.floor(c.y),c.w/2,20,0,0,Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(Math.floor(px-30),Math.floor(c.y+10),c.w/3,15,0,0,Math.PI*2); ctx.fill();
+        ctx.beginPath(); ctx.ellipse(Math.floor(px+30),Math.floor(c.y+10),c.w/3,15,0,0,Math.PI*2); ctx.fill();
+      }
+    }
+  }
+  
+  if(q==='high'){
+    ctx.fillStyle = levelIdx===0?'#151530':levelIdx===1?'#b8e0b8':levelIdx===2?'#200a20':'#1a0505';
+    for(var i=0;i<canvas.width+200;i+=80){
+      var h = 50+Math.sin((i+cx*0.02)*0.05)*30;
+      ctx.fillRect(i,canvas.height-h-100,80,h);
+    }
+  }
+}
+
+// ===== DRAW PLAYER =====
+function drawPlayer(p,cx){
+  var px = Math.floor(p.x-cx), py = Math.floor(p.y);
+  if(p.invincible>0 && Math.floor(p.invincible/4)%2===0) return;
+  if(!p.dead) drawShadow(p.x,p.y,p.w,p.h,cx);
+  
+  if(Sprites.loaded && Sprites.scientist.complete){
+    var sf = Sprites.SF;
+    var row = 0, col = 0;
+    var animSpeed = 150;
+    if(p.dead){
+      row = 4; col = 0;
+    } else if(Math.abs(p.vx) > Config.WALK + 0.5){
+      row = 3; col = Math.floor(Date.now()/80) % 8;
+    } else if(Math.abs(p.vx) > 0.5){
+      row = 2; col = Math.floor(Date.now()/120) % 8;
+    } else {
+      row = 0; col = Math.floor(Date.now()/200) % 6;
+    }
+    // Shooting pose
+    if(p.shootCooldown > 5){
+      row = 1; col = Math.min(3, Math.floor((15-p.shootCooldown)/4));
+    }
+    ctx.save();
+    ctx.translate(px+(p.facingRight?0:p.w),py);
+    ctx.scale(p.facingRight?1:-1,1);
+    ctx.drawImage(Sprites.scientist, col*sf.w, row*sf.h, sf.w, sf.h, 0, 0, p.w, p.h);
+    ctx.restore();
+    return;
+  }
+  
+  // fallback pixel art
+  ctx.save();
+  ctx.translate(px+(p.facingRight?0:p.w),py);
+  ctx.scale(p.facingRight?1:-1,1);
+  var shirt = p.powerUp>=2?C.cyan:(p.powerUp>=1?C.blue:C.white);
+  var pants = p.powerUp>=2?C.darkGray:C.blue;
+  var hat = p.powerUp>=2?C.yellow:C.red;
+  var h = p.h, w = p.w, ps = Math.floor(w/14);
+  drawRect(2*ps,h-8*ps,4*ps,8*ps,pants,0); drawRect(8*ps,h-8*ps,4*ps,8*ps,pants,0);
+  drawRect(1*ps,h-2*ps,5*ps,2*ps,C.brown,0); drawRect(8*ps,h-2*ps,5*ps,2*ps,C.brown,0);
+  drawRect(1*ps,h-16*ps,12*ps,10*ps,shirt,0); drawRect(6*ps,h-14*ps,1*ps,1*ps,C.black,0);
+  drawRect(6*ps,h-12*ps,1*ps,1*ps,C.black,0); drawRect(6*ps,h-10*ps,1*ps,1*ps,C.black,0);
+  drawRect(0,h-15*ps,2*ps,7*ps,shirt,0); drawRect(12*ps,h-15*ps,2*ps,7*ps,shirt,0);
+  drawRect(0,h-8*ps,2*ps,3*ps,C.skin,0); drawRect(12*ps,h-8*ps,2*ps,3*ps,C.skin,0);
+  drawRect(3*ps,h-22*ps,8*ps,7*ps,C.skin,0); drawRect(4*ps,h-19*ps,1*ps,2*ps,C.black,0);
+  drawRect(9*ps,h-19*ps,1*ps,2*ps,C.black,0); drawRect(3*ps,h-23*ps,8*ps,2*ps,C.hair,0);
+  drawRect(2*ps,h-21*ps,1*ps,3*ps,C.hair,0); drawRect(11*ps,h-21*ps,1*ps,3*ps,C.hair,0);
+  drawRect(2*ps,h-23*ps,10*ps,3*ps,hat,0); drawRect(2*ps,h-20*ps,2*ps,1*ps,hat,0);
+  drawRect(10*ps,h-20*ps,2*ps,1*ps,hat,0);
+  if(p.powerUp>=1){ drawRect(6*ps,h-23*ps,2*ps,1*ps,C.white,0); drawRect(7*ps,h-23*ps,1*ps,3*ps,C.white,0); }
+  drawRect(4*ps,h-16*ps,6*ps,1*ps,C.hair,0);
+  ctx.restore();
+}
+
+// ===== DRAW ENEMIES =====
+function drawBacteria(e,cx){
+  var px=Math.floor(e.x-cx), py=Math.floor(e.y), w=e.w, h=e.h;
+  drawShadow(e.x,e.y,w,h,cx);
+  if(Sprites.loaded && Sprites.enemies.complete){
+    var ef = Sprites.EF;
+    var col = Math.floor(Date.now()/180) % 3;
+    ctx.save();
+    ctx.translate(px+(e.vx>0?0:w),py);
+    ctx.scale(e.vx>0?1:-1,1);
+    ctx.drawImage(Sprites.enemies, col*ef.w, 0, ef.w, ef.h, 0, 0, w, h);
+    ctx.restore();
+    return;
+  }
+  // fallback
+  ctx.fillStyle = C.bact;
+  ctx.beginPath(); ctx.ellipse(px+w/2,py+h/2+2,w/2-2,h/2-4,0,0,Math.PI*2); ctx.fill();
+  ctx.fillStyle = '#55ff00';
+  for(var i=0;i<8;i++){
+    var ang=(i/8)*Math.PI*2 + e.animPhase;
+    var sx=px+w/2+Math.cos(ang)*(w/2-2), sy=py+h/2+Math.sin(ang)*(h/2-4);
+    ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx+Math.cos(ang)*6,sy+Math.sin(ang)*6); ctx.lineTo(sx+Math.cos(ang+0.5)*4,sy+Math.sin(ang+0.5)*4); ctx.fill();
+  }
+  var eyeOff = e.vx>0?2:-2;
+  drawRect(px+w/2-6+eyeOff,py+10,4,4,C.white,0); drawRect(px+w/2+2+eyeOff,py+10,4,4,C.white,0);
+  drawRect(px+w/2-5+eyeOff,py+11,2,2,C.black,0); drawRect(px+w/2+3+eyeOff,py+11,2,2,C.black,0);
+  drawRect(px+w/2-4,py+20,8,2,C.darkGreen,0);
+}
+
+function drawVirus(e,cx){
+  var px=Math.floor(e.x-cx), py=Math.floor(e.y), w=e.w, h=e.h;
+  drawShadow(e.x,e.y,w,h,cx);
+  if(Sprites.loaded && Sprites.enemies.complete){
+    var ef = Sprites.EF;
+    var col = (Math.floor(Date.now()/200) % 2) + 1;
+    ctx.save();
+    ctx.translate(px+(e.vx>0?0:w),py);
+    ctx.scale(e.vx>0?1:-1,1);
+    ctx.drawImage(Sprites.enemies, col*ef.w, 0, ef.w, ef.h, 0, 0, w, h);
+    ctx.restore();
+    return;
+  }
+  // fallback
+  ctx.fillStyle = C.virus;
+  ctx.beginPath(); ctx.moveTo(px+w/2,py); ctx.lineTo(px+w,py+h/2); ctx.lineTo(px+w/2,py+h); ctx.lineTo(px,py+h/2); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#ff55ff';
+  var spikeLen = 6+Math.sin(e.animPhase*2)*2;
+  for(var i=0;i<4;i++){
+    var ang = (i/4)*Math.PI*2 + e.animPhase;
+    var cx2=px+w/2, cy2=py+h/2;
+    var sx=cx2+Math.cos(ang)*(w/2-2), sy=cy2+Math.sin(ang)*(h/2-2);
+    ctx.beginPath(); ctx.moveTo(sx,sy); ctx.lineTo(sx+Math.cos(ang)*spikeLen,sy+Math.sin(ang)*spikeLen); ctx.lineTo(sx+Math.cos(ang+0.3)*spikeLen*0.6,sy+Math.sin(ang+0.3)*spikeLen*0.6); ctx.fill();
+  }
+  var eyeOff = e.vx>0?1:-1;
+  drawCircle(px+w/2-4+eyeOff,py+h/2-2,3,C.white,0); drawCircle(px+w/2+4+eyeOff,py+h/2-2,3,C.white,0);
+  drawCircle(px+w/2-3+eyeOff,py+h/2-2,1.5,C.black,0); drawCircle(px+w/2+5+eyeOff,py+h/2-2,1.5,C.black,0);
+}
+
+// ===== DRAW ITEMS =====
+function drawItem(it,cx){
+  var px=Math.floor(it.x-cx), py=Math.floor(it.y);
+  if(it.collected) return;
+  var bob = Math.sin(Date.now()*0.005)*3;
+  if(it.type==='coin'){
+    ctx.fillStyle = C.yellow;
+    ctx.beginPath(); ctx.arc(px+16,py+16+bob,10,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fff8';
+    ctx.beginPath(); ctx.arc(px+14,py+12+bob,3,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#b8860b'; ctx.lineWidth = 2; ctx.stroke();
+  } else if(it.type==='vitamin'){
+    bob = Math.sin(Date.now()*0.004)*4;
+    ctx.fillStyle = C.red;
+    ctx.beginPath(); ctx.arc(px+16,py+16+bob,12,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('V',px+16,py+21+bob);
+    ctx.fillStyle = '#ff6b6b';
+    ctx.beginPath(); ctx.arc(px+12,py+12+bob,3,0,Math.PI*2); ctx.fill();
+  } else if(it.type==='antibody'){
+    bob = Math.sin(Date.now()*0.004)*4;
+    ctx.fillStyle = C.cyan;
+    ctx.beginPath(); ctx.arc(px+16,py+16+bob,12,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 14px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('A',px+16,py+21+bob);
+    ctx.fillStyle = '#00ffff';
+    ctx.beginPath(); ctx.arc(px+12,py+12+bob,3,0,Math.PI*2); ctx.fill();
+  }
+}
+
+// ===== DRAW PROJECTILES =====
+function drawProjectiles(cx){
+  for(var i=0;i<projectiles.length;i++){
+    var p = projectiles[i];
+    if(p.dead) continue;
+    var px = Math.floor(p.x-cx), py = Math.floor(p.y);
+    ctx.fillStyle = C.yellow;
+    ctx.beginPath(); ctx.arc(px,py,6,0,Math.PI*2); ctx.fill();
+    ctx.fillStyle = C.orange;
+    ctx.beginPath(); ctx.arc(px+3,py-3,2,0,Math.PI*2); ctx.fill();
+    ctx.strokeStyle = '#b8860b'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.fillStyle = '#ffdd0080';
+    ctx.beginPath(); ctx.arc(px-(p.vx>0?6:-6),py,3,0,Math.PI*2); ctx.fill();
+  }
+}
+
+// ===== DRAW PLATFORMS =====
+function drawPlatform(p,cx){
+  var px=Math.floor(p.x-cx), py=Math.floor(p.y+p.bounceY), w=p.w, h=p.h;
+  var t = p.t;
+  
+  if(t==='cell-ground'){
+    drawRect(px,py,w,h,'#2a2a4a',0);
+    for(var i=0;i<w;i+=40) drawRect(px+i,py,2,h,'#3a3a6a',0);
+    for(var i=0;i<w;i+=80) drawRect(px+i,py+5,40,3,'#4a4a8a',0);
+    // Membrane dots
+    for(var i=20;i<w;i+=80){
+      for(var j=20;j<h;j+=40){
+        drawRect(px+i,py+j,6,4,'#4a4a7a',0);
+      }
+    }
+  } else if(t==='cyto-ground'){
+    drawRect(px,py,w,h,'#a8d8a8',0);
+    for(var i=0;i<w;i+=40) drawRect(px+i,py,2,h,'#88b888',0);
+    // Organelle dots
+    for(var i=30;i<w;i+=60){
+      for(var j=25;j<h;j+=50){
+        drawRect(px+i,py+j,4,4,'#78a878',0);
+      }
+    }
+  } else if(t==='dna-ground'){
+    drawRect(px,py,w,h,'#3a1a3a',0);
+    for(var i=0;i<w;i+=60){
+      drawRect(px+i,py,4,h,'#2980b9',0);
+      drawRect(px+i+30,py,4,h,'#c0392b',0);
+      // Base pairs dots
+      for(var j=15;j<h;j+=25){
+        drawRect(px+i+6,py+j,8,3,'#5a3a5a',0);
+        drawRect(px+i+24,py+j,8,3,'#5a3a5a',0);
+      }
+    }
+  } else if(t==='nucleus-ground'){
+    drawRect(px,py,w,h,'#3a1a0a',0);
+    for(var i=0;i<w;i+=50) drawRect(px+i,py,3,h,'#f39c12',0);
+    // Nucleus glow dots
+    for(var i=25;i<w;i+=50){
+      for(var j=20;j<h;j+=40){
+        drawRect(px+i,py+j,4,4,'#5a3a1a',0);
+      }
+    }
+  } else if(t==='lipid'||t==='mito'||t==='dna-blue'||t==='dna-red'||t==='gold'){
+    var color = t==='lipid'?C.cellWall:t==='mito'?C.mito:t==='dna-blue'?C.dnaBlue:t==='dna-red'?C.dnaRed:C.gold;
+    drawRect(px,py,w,h,color,0);
+    drawRect(px,py,w,3,C.black,0);
+    drawRect(px,py+h-3,w,3,C.black,0);
+  } else if(t.indexOf('brick')!==-1){
+    var color = t==='cell-brick'?'#e8b4b8':t==='cyto-brick'?'#a8d8a8':t==='dna-brick'?'#5a3a5a':'#c8a050';
+    var shade = t==='cell-brick'?'#c08088':t==='cyto-brick'?'#88b888':t==='dna-brick'?'#3a1a3a':'#a08040';
+    var hl = t==='cell-brick'?'#f8d0d0':t==='cyto-brick'?'#c8f0c8':t==='dna-brick'?'#7a5a7a':'#e0c070';
+    // Base
+    drawRect(px,py,w,h,color,0);
+    // Outer border
+    drawRect(px,py,w,3,'#222',0); drawRect(px,py+h-3,w,3,'#111',0);
+    drawRect(px,py,3,h,'#222',0); drawRect(px+w-3,py,3,h,'#111',0);
+    // Inner brick pattern
+    var bw = 18, bh = 10;
+    for(var iy=0;iy<Math.floor(h/bh);iy++){
+      var offX = (iy%2===0)?0:Math.floor(bw/2);
+      for(var ix=0;ix<Math.floor(w/bw)+1;ix++){
+        var bx = px + ix*bw + offX, by = py + iy*bh;
+        if(bx<px+w-3 && by<py+h-3){
+          drawRect(bx,by,Math.min(bw-2,px+w-3-bx),1,shade,0);
+          drawRect(bx,by,1,Math.min(bh-2,py+h-3-by),shade,0);
+          drawRect(bx+1,by+1,Math.min(bw-4,px+w-4-bx),1,hl,0);
+        }
+      }
+    }
+    // Highlights
+    drawRect(px+3,py+3,w-6,2,hl,0);
+    drawRect(px+3,py+3,2,h-6,hl,0);
+    // Question mark or dot for special bricks
+    if(p.item){
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('?', px+w/2, py+h/2+4);
+    }
+  } else if(t.indexOf('pipe')!==-1){
+    var color = t==='pipe-green'?'#2ecc71':t==='pipe-orange'?'#e67e22':t==='pipe-purple'?'#9b59b6':'#e74c3c';
+    var dark = t==='pipe-green'?'#27ae60':t==='pipe-orange'?'#d35400':t==='pipe-purple'?'#8e44ad':'#c0392b';
+    var light = t==='pipe-green'?'#58d68d':t==='pipe-orange'?'#f5b041':t==='pipe-purple'?'#bb8fce':'#ec7063';
+    // Pipe body
+    drawRect(px,py,w,h,color,0);
+    // Left shadow
+    drawRect(px,py,3,h,dark,0);
+    // Right highlight
+    drawRect(px+w-3,py,3,h,light,0);
+    // Top rim
+    drawRect(px-4,py,w+8,10,'#222',0);
+    drawRect(px-4,py,w+8,3,dark,0);
+    drawRect(px-4,py+3,w+8,2,light,0);
+    // Bottom rim
+    drawRect(px-4,py+h-10,w+8,10,'#222',0);
+    drawRect(px-4,py+h-10,w+8,3,dark,0);
+    drawRect(px-4,py+h-7,w+8,2,light,0);
+    // Horizontal bands
+    for(var i=10;i<h-10;i+=20){
+      drawRect(px,i+py,w,2,dark,0);
+      drawRect(px,i+py+1,w,1,light,0);
+    }
+    // Opening detail
+    ctx.fillStyle = '#1a1a1a';
+    ctx.beginPath(); ctx.ellipse(px+w/2,py+5,w/2-2,3,0,0,Math.PI*2); ctx.fill();
+  }
+}
+
+// ===== DRAW FLAG =====
+function drawFlag(x,cx,idx){
+  var px=Math.floor(x-cx), baseY=440;
+  drawRect(px+20,baseY-150,4,150,C.gray,0);
+  ctx.fillStyle = idx===3?C.gold:C.green;
+  ctx.beginPath(); ctx.moveTo(px+24,baseY-150); ctx.lineTo(px+60,baseY-130); ctx.lineTo(px+24,baseY-110); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = C.yellow;
+  ctx.beginPath(); ctx.arc(px+35,baseY-130,4,0,Math.PI*2); ctx.fill();
+}
+
+// ===== DRAW PARTICLES =====
+function drawParticles(cx){
+  for(var i=0;i<particles.length;i++){
+    var p = particles[i];
+    var alpha = p.life/p.maxLife;
+    if(alpha<0.01) continue;
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = p.color;
+    var sx = Math.floor(p.x-cx), sy = Math.floor(p.y);
+    ctx.fillRect(sx,sy,p.size,p.size);
+  }
+  ctx.globalAlpha = 1;
+}
+
+// ===== UPDATE =====
+function updatePlayer(){
+  if(player.dead){
+    player.y += player.vy; player.vy += Config.GRAVITY;
+    player.deadTimer--; return;
+  }
+  if(player.invincible>0) player.invincible--;
+  if(player.shootCooldown>0) player.shootCooldown--;
+  
+  var diff = Config.getDiffMult();
+  var speed = (isDown(' ')||isDown('Shift'))?Config.RUN:Config.WALK;
+  
+  if(isDown('a')||isDown('ArrowLeft')){ player.vx = -speed; player.facingRight = false; }
+  else if(isDown('d')||isDown('ArrowRight')){ player.vx = speed; player.facingRight = true; }
+  else { player.vx *= 0.8; if(Math.abs(player.vx)<0.5) player.vx = 0; }
+  
+  if((isDown('w')||isDown('ArrowUp')) && player.onGround){
+    player.vy = Config.JUMP; player.onGround = false;
+    AudioEngine.playSound('jump');
+  }
+  
+  if((isPressed('f')||isPressed('x')||isPressed('F')||isPressed('X')) && player.canShoot && player.shootCooldown<=0 && player.vitamins>0){
+    player.shootCooldown = 15;
+    player.vitamins--;
+    projectiles.push({
+      x: player.x + (player.facingRight?player.w:-8), y: player.y + player.h/2,
+      vx: player.facingRight?8:-8, vy: 0, w: 12, h: 12, dead: false, life: 60
+    });
+    AudioEngine.playSound('shoot');
+    if(document.getElementById('vibration-select').value==='on' && navigator.vibrate) navigator.vibrate(30);
+  }
+  
+  player.vy += Config.GRAVITY;
+  if(player.vy>12) player.vy = 12;
+  
+  player.x += player.vx;
+  player.y += player.vy;
+  
+  if(player.x<0) player.x=0;
+  if(player.x>levelWidth-player.w) player.x=levelWidth-player.w;
+  if(player.y>550){ playerDie(); }
+  
+  player.onGround = false;
+  for(var i=0;i<platforms.length;i++){
+    var p = platforms[i];
+    if(p.bounceTimer>0) p.bounceTimer--;
+    p.bounceY = p.bounceTimer>0?Math.sin(p.bounceTimer*0.5)*4:0;
+    
+    var pRect = {x:p.x, y:p.y+p.bounceY, w:p.w, h:p.h};
+    if(!rectHit(player,pRect)) continue;
+    
+    var prevY = player.y - player.vy;
+    var prevX = player.x - player.vx;
+    
+    if(prevY+player.h<=pRect.y && player.y+player.h>pRect.y){
+      player.y = pRect.y - player.h; player.vy = 0; player.onGround = true;
+    } else if(prevY>=pRect.y+pRect.h && player.y<pRect.y+pRect.h){
+      player.y = pRect.y + pRect.h; player.vy = 0;
+      if(p.t && p.t.indexOf('brick')!==-1 && p.item){
+        items.push({x:p.x+p.w/2-16, y:p.y-40, type:p.item, collected:false, fromBrick:true, vy:-4});
+        p.item = null; p.bounceTimer = 12;
+        spawnParticles(p.x+p.w/2, p.y, '#fff', 5);
+        score += 10; AudioEngine.playSound('break');
+      }
+    } else if(prevX+player.w<=pRect.x && player.x+player.w>pRect.x){
+      player.x = pRect.x - player.w; player.vx = 0;
+    } else if(prevX>=pRect.x+pRect.w && player.x<pRect.x+pRect.w){
+      player.x = pRect.x + pRect.w; player.vx = 0;
+    }
+  }
+  
+  for(var i=0;i<items.length;i++){
+    var it = items[i];
+    if(!it.collected && rectHit(player,{x:it.x,y:it.y,w:32,h:32})){
+      it.collected = true;
+      if(it.type==='coin'){
+        coins++; score+=100; if(coins>=100){coins=0;lives++;score+=1000;}
+        spawnParticles(it.x+16,it.y+16,C.yellow,6);
+        AudioEngine.playSound('coin');
+      } else if(it.type==='vitamin'){
+        score+=200;
+        if(player.powerUp<1){
+          player.powerUp=1; player.h=60; player.y-=12;
+          player.canShoot = true; player.vitamins = player.maxVitamins;
+        } else if(player.powerUp===1){
+          player.vitamins = Math.min(player.maxVitamins, player.vitamins+1);
+        }
+        spawnParticles(it.x+16,it.y+16,C.red,8);
+        AudioEngine.playSound('powerup');
+        if(document.getElementById('vibration-select').value==='on' && navigator.vibrate) navigator.vibrate(50);
+      } else if(it.type==='antibody'){
+        score+=300; player.powerUp=2; player.h=60; player.y-=12; player.canShoot=true;
+        player.vitamins = player.maxVitamins;
+        spawnParticles(it.x+16,it.y+16,C.cyan,10);
+        AudioEngine.playSound('powerup');
+        if(document.getElementById('vibration-select').value==='on' && navigator.vibrate) navigator.vibrate(80);
+      }
+    }
+  }
+  
+  if(flag && player.x+player.w>flag.x && player.x<flag.x+50){
+    score+=1000; AudioEngine.playSound('flag'); levelComplete();
+  }
+  
+  if(player.vx!==0 && player.onGround){
+    player.animTimer++;
+    if(player.animTimer>6){ player.animTimer=0; player.animFrame=(player.animFrame+1)%2; }
+  } else { player.animFrame=0; }
+}
+
+function updateEnemies(){
+  var diff = Config.getDiffMult();
+  for(var ei=enemies.length-1; ei>=0; ei--){
+    var e = enemies[ei];
+    if(e.dead){
+      e.deadTimer--;
+      if(e.deadTimer<=0) enemies.splice(ei,1);
+      continue;
+    }
+    e.x += e.vx * diff;
+    e.animPhase += 0.05;
+    
+    if(e.x < e.startX-e.patrolDist || e.x > e.startX+e.patrolDist) e.vx *= -1;
+    
+    var hasGround=false, onGround=false;
+    var ahead = e.x + e.w/2 + (e.vx>0?20:-20);
+    for(var i=0;i<platforms.length;i++){
+      var p = platforms[i];
+      if(p.y>e.y+e.h-5 && p.y<e.y+e.h+20 && ahead>p.x && ahead<p.x+p.w) hasGround=true;
+      if(Math.abs(e.y+e.h-p.y)<5 && e.x+e.w>p.x && e.x<p.x+p.w) onGround=true;
+    }
+    if(onGround && !hasGround) e.vx *= -1;
+    
+    e.vy += Config.GRAVITY;
+    e.y += e.vy;
+    for(var i=0;i<platforms.length;i++){
+      var p = platforms[i];
+      if(e.x+e.w>p.x && e.x<p.x+p.w && e.y+e.h>p.y && e.y+e.h<p.y+p.h+20){
+        e.y = p.y-e.h; e.vy = 0;
+      }
+    }
+    if(e.y>550){ e.y=300; e.vy=0; }
+    
+    if(e.jumpCooldown>0) e.jumpCooldown--;
+    
+    if(!player.dead && player.y+player.h<e.y-10 && Math.abs(player.x+player.w/2-(e.x+e.w/2))<180 && e.vy===0 && e.jumpCooldown<=0){
+      var jumpPower = e.t==='virus' ? -10 : -7;
+      e.vy = jumpPower; e.jumpCooldown = e.t==='virus' ? 45 : 80;
+    }
+    
+    if(!player.dead && player.invincible<=0 && rectHit(player,e)){
+      if(player.vy>0 && player.y+player.h<e.y+e.h/2+10){
+        e.dead=true; e.deadTimer=30; player.vy=-8; score+=200;
+        spawnParticles(e.x+e.w/2,e.y+e.h/2,C.bact,10);
+        AudioEngine.playSound('stomp');
+        if(document.getElementById('vibration-select').value==='on' && navigator.vibrate) navigator.vibrate(40);
+      } else {
+        playerDie();
+      }
+    }
+    
+    for(var pi=projectiles.length-1; pi>=0; pi--){
+      var pr = projectiles[pi];
+      if(pr.dead) continue;
+      if(rectHit(pr,{x:e.x,y:e.y,w:e.w,h:e.h})){
+        pr.dead = true; e.dead = true; e.deadTimer = 30;
+        score += 200;
+        spawnParticles(e.x+e.w/2,e.y+e.h/2,C.bact,10);
+        AudioEngine.playSound('hit');
+      }
+    }
+  }
+}
+
+function updateItems(){
+  for(var i=0;i<items.length;i++){
+    var it = items[i];
+    if(it.collected) continue;
+    if(it.fromBrick){
+      it.y += it.vy; it.vy += Config.GRAVITY*0.5;
+      if(it.vy>3) it.vy=3;
+      for(var j=0;j<platforms.length;j++){
+        var p = platforms[j];
+        if(it.x+32>p.x && it.x<p.x+p.w && it.y+32>p.y && it.y+32<p.y+20){
+          it.y=p.y-32; it.vy=0; it.fromBrick=false; break;
+        }
+      }
+    }
+  }
+}
+
+function updateProjectiles(){
+  for(var i=projectiles.length-1; i>=0; i--){
+    var p = projectiles[i];
+    p.x += p.vx; p.y += p.vy; p.life--;
+    if(p.life<=0) p.dead = true;
+    for(var j=0;j<platforms.length;j++){
+      var plat = platforms[j];
+      if(rectHit(p,{x:plat.x,y:plat.y+plat.bounceY,w:plat.w,h:plat.h})){
+        p.dead = true; spawnParticles(p.x,p.y,C.yellow,3); break;
+      }
+    }
+    if(p.x<0 || p.x>levelWidth) p.dead = true;
+    if(p.dead) projectiles.splice(i,1);
+  }
+}
+
+function updateParticles(){
+  for(var i=particles.length-1; i>=0; i--){
+    var p = particles[i];
+    p.x += p.vx; p.y += p.vy; p.vy += p.gravity; p.life--;
+    if(p.life<=0) particles.splice(i,1);
+  }
+}
+
+function updateCamera(){
+  var target = player.x - canvas.width/3.5;
+  cameraX += (target - cameraX) * 0.08;
+  cameraX = clamp(cameraX, 0, levelWidth - canvas.width);
+}
+
+// ===== PLAYER DEATH =====
+function playerDie(){
+  if(player.dead || player.invincible>0) return;
+  if(player.powerUp>0){
+    var oldH = player.h;
+    player.powerUp--;
+    if(player.powerUp===0){
+      player.w=42; player.h=48; player.canShoot=false; player.vitamins=0;
+    } else if(player.powerUp===1){
+      player.w=42; player.h=60;
+    }
+    player.y += oldH - player.h;
+    player.invincible = 120;
+    player.vy = -6;
+    AudioEngine.playSound('hit');
+    spawnParticles(player.x+player.w/2,player.y+player.h/2,C.white,8);
+    return;
+  }
+  player.dead = true; player.deadTimer = 120; player.vy = -10;
+  lives--;
+  AudioEngine.playSound('die');
+  if(document.getElementById('vibration-select').value==='on' && navigator.vibrate) navigator.vibrate([100,50,100]);
+  if(lives<=0){
+    setTimeout(function(){
+      gameState='gameover';
+      document.getElementById('game-over-screen').classList.remove('hidden');
+      document.getElementById('final-score').textContent = score;
+      AudioEngine.stopMusic();
+      clearInterval(timerInterval);
+    }, 2000);
+  } else {
+    setTimeout(function(){ resetLevel(); }, 2000);
+  }
+}
+
+// ===== LEVEL COMPLETE =====
+function levelComplete(){
+  if(gameState!=='playing') return;
+  gameState = 'levelcomplete';
+  score += timeLeft * 10;
+  document.getElementById('level-complete-screen').classList.remove('hidden');
+  document.getElementById('bonus-time').textContent = timeLeft * 10;
+  var msgs = ["Has atravesado la membrana celular!","Has navegado el citoplasma!","Has descifrado el codigo genetico!","Has conquistado el nucleo!"];
+  document.getElementById('level-msg').textContent = msgs[currentLevel] || "Nivel completado!";
+  AudioEngine.playSound('levelComplete');
+  AudioEngine.stopMusic();
+  clearInterval(timerInterval);
+  if(currentLevel+1 >= unlockedLevels) unlockedLevels = currentLevel + 2;
+  if(unlockedLevels > levels.length) unlockedLevels = levels.length;
+}
+
+// ===== RESET / START =====
+function resetLevel(){
+  var lvl = levels[currentLevel];
+  levelWidth = lvl.width;
+  timeLeft = lvl.time;
+  
+  player.x = 100; player.y = 300; player.vx = 0; player.vy = 0;
+  player.onGround = false; player.facingRight = true;
+  player.invincible = 0; player.dead = false; player.deadTimer = 0;
+  player.animFrame = 0; player.animTimer = 0; player.shootCooldown = 0;
+  
+  platforms = lvl.platforms.map(function(p){ return {x:p.x,y:p.y,w:p.w,h:p.h,t:p.t,item:p.item,bounceY:0,bounceTimer:0}; });
+  enemies = lvl.enemies.map(function(e){ return {x:e.x,y:e.y,w:e.w,h:e.h,t:e.t,vx:-2.5*Config.getDiffMult(),vy:0,dead:false,deadTimer:0,startX:e.x,patrolDist:150,animPhase:0,jumpCooldown:0}; });
+  items = lvl.items.map(function(i){ return {x:i.x,y:i.y,t:i.t,collected:false,fromBrick:false,vy:0}; });
+  particles = []; projectiles = [];
+  flag = {x: lvl.flagX, y: 200};
+  cameraX = 0;
+  initBackgrounds();
+}
+
+function startGame(levelIdx){
+  levelIdx = levelIdx || 0;
+  currentLevel = levelIdx;
+  lives = 3; score = 0; coins = 0;
+  player.powerUp = 0; player.w = 42; player.h = 48; player.canShoot = false; player.vitamins = 0;
+  resetLevel();
+  gameState = 'playing';
+  
+  document.getElementById('menu-screen').classList.add('hidden');
+  document.getElementById('level-select-screen').classList.add('hidden');
+  document.getElementById('game-over-screen').classList.add('hidden');
+  document.getElementById('win-screen').classList.add('hidden');
+  document.getElementById('level-complete-screen').classList.add('hidden');
+  document.getElementById('pause-screen').classList.add('hidden');
+  document.getElementById('ui-overlay').classList.remove('hidden');
+  document.getElementById('touch-controls').classList.remove('hidden');
+  
+  startTimer();
+  AudioEngine.init();
+  AudioEngine.startMusic('level'+(currentLevel+1));
+  if(!frameId) gameLoop();
+}
+
+function startTimer(){
+  if(timerInterval) clearInterval(timerInterval);
+  timerInterval = setInterval(function(){
+    if(gameState==='playing'){
+      timeLeft--;
+      if(timeLeft<=0){ timeLeft=0; playerDie(); }
+    }
+  },1000);
+}
+
+function nextLevel(){
+  currentLevel++;
+  var savedPowerUp = player.powerUp;
+  var savedCanShoot = player.canShoot;
+  var savedVitamins = player.vitamins;
+  if(currentLevel >= levels.length){
+    gameState = 'win';
+    document.getElementById('win-screen').classList.remove('hidden');
+    document.getElementById('win-score').textContent = score;
+    document.getElementById('win-lives').textContent = lives;
+    AudioEngine.stopMusic();
+    AudioEngine.startMusic('win');
+    clearInterval(timerInterval);
+  } else {
+    document.getElementById('level-complete-screen').classList.add('hidden');
+    resetLevel();
+    player.powerUp = savedPowerUp; player.canShoot = savedCanShoot; player.vitamins = savedVitamins;
+    if(player.powerUp>0) player.h = 60;
+    gameState = 'playing';
+    AudioEngine.startMusic('level'+(currentLevel+1));
+    startTimer();
+  }
+}
+
+// ===== UI =====
+function updateUI(){
+  document.getElementById('level-display').textContent = '1-'+(currentLevel+1);
+  document.getElementById('lives-display').textContent = lives;
+  document.getElementById('score-display').textContent = score;
+  document.getElementById('time-display').textContent = timeLeft;
+  document.getElementById('coins-display').textContent = coins;
+  
+  var bar = document.getElementById('vitamin-bar');
+  bar.innerHTML = '';
+  for(var i=0;i<player.maxVitamins;i++){
+    var div = document.createElement('div');
+    div.className = 'vitamin-slot' + (i<player.vitamins?' filled':'');
+    bar.appendChild(div);
+  }
+  bar.style.display = player.canShoot ? 'flex' : 'none';
+  
+  if(Config.showFPS){
+    document.getElementById('fps-counter').style.display = 'block';
+    document.getElementById('fps-counter').textContent = 'FPS: '+Math.round(fps);
+  } else {
+    document.getElementById('fps-counter').style.display = 'none';
+  }
+}
+
+// ===== RENDER =====
+function render(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  
+  if(shakeTimer>0){
+    shakeTimer--;
+    ctx.save();
+    ctx.translate((Math.random()-0.5)*shakeTimer*0.5,(Math.random()-0.5)*shakeTimer*0.5);
+  }
+  
+  drawBackgrounds(currentLevel, cameraX);
+  
+  var cx = cameraX, cw = canvas.width;
+  for(var i=0;i<platforms.length;i++){
+    var p = platforms[i];
+    if(p.x+p.w>cx-50 && p.x<cx+cw+50) drawPlatform(p,cx);
+  }
+  if(flag) drawFlag(flag.x,cx,currentLevel);
+  for(var i=0;i<items.length;i++){
+    var it = items[i];
+    if(!it.collected && it.x+32>cx-50 && it.x<cx+cw+50) drawItem(it,cx);
+  }
+  for(var i=0;i<enemies.length;i++){
+    var e = enemies[i];
+    if(!e.dead && e.x+e.w>cx-50 && e.x<cx+cw+50){
+      if(e.t==='bacteria') drawBacteria(e,cx); else drawVirus(e,cx);
+    }
+  }
+  drawProjectiles(cx);
+  drawParticles(cx);
+  if(!player.dead || player.deadTimer>60) drawPlayer(player,cx);
+  
+  if(shakeTimer>0) ctx.restore();
+  
+  updateUI();
+}
+
+// ===== MAIN LOOP =====
+function gameLoop(timestamp){
+  checkSpritesLoaded();
+  var now = performance.now();
+  frameCount++;
+  if(now - fpsTime >= 1000){ fps = frameCount; frameCount = 0; fpsTime = now; }
+  
+  if(gameState==='playing'){
+    updatePlayer();
+    updateEnemies();
+    updateItems();
+    updateProjectiles();
+    updateParticles();
+    updateCamera();
+  }
+  render();
+  frameId = requestAnimationFrame(gameLoop);
+}
+
+// ===== MENU =====
+function showScreen(id){
+  var screens = document.querySelectorAll('.screen');
+  for(var i=0;i<screens.length;i++) screens[i].classList.add('hidden');
+  if(id) document.getElementById(id).classList.remove('hidden');
+}
+
+function buildLevelSelect(){
+  var grid = document.getElementById('level-grid');
+  grid.innerHTML = '';
+  for(var idx=0;idx<levels.length;idx++){
+    var lvl = levels[idx];
+    var card = document.createElement('div');
+    card.className = 'level-card' + (idx>=unlockedLevels?' locked':'');
+    card.innerHTML = '<h3>'+lvl.name+'</h3><p>'+lvl.desc+'</p><div class="stars">'+(idx<unlockedLevels?'⭐':'🔒')+'</div>';
+    if(idx<unlockedLevels){
+      (function(idx2){ card.addEventListener('click',function(){
+        AudioEngine.playSound('select');
+        startGame(idx2);
+      }); })(idx);
+    }
+    grid.appendChild(card);
+  }
+}
+
+// Button listeners
+document.getElementById('btn-play').addEventListener('click',function(){ AudioEngine.playSound('select'); startGame(0); });
+document.getElementById('btn-levels').addEventListener('click',function(){ AudioEngine.playSound('select'); buildLevelSelect(); showScreen('level-select-screen'); });
+document.getElementById('btn-settings').addEventListener('click',function(){ AudioEngine.playSound('select'); showScreen('settings-screen'); });
+document.getElementById('btn-back-menu').addEventListener('click',function(){ AudioEngine.playSound('select'); showScreen('menu-screen'); AudioEngine.startMusic('menu'); });
+document.getElementById('btn-back-settings').addEventListener('click',function(){ AudioEngine.playSound('select'); showScreen('menu-screen'); AudioEngine.startMusic('menu'); });
+document.getElementById('btn-resume').addEventListener('click',function(){ AudioEngine.playSound('select'); gameState='playing'; showScreen(null); document.getElementById('pause-screen').classList.add('hidden'); AudioEngine.startMusic('level'+(currentLevel+1)); });
+document.getElementById('btn-restart').addEventListener('click',function(){ AudioEngine.playSound('select'); document.getElementById('pause-screen').classList.add('hidden'); startGame(currentLevel); });
+document.getElementById('btn-pause-settings').addEventListener('click',function(){ AudioEngine.playSound('select'); showScreen('settings-screen'); });
+document.getElementById('btn-pause-menu').addEventListener('click',function(){ AudioEngine.playSound('select'); clearInterval(timerInterval); AudioEngine.stopMusic(); showScreen('menu-screen'); AudioEngine.startMusic('menu'); document.getElementById('ui-overlay').classList.add('hidden'); document.getElementById('touch-controls').classList.add('hidden'); });
+document.getElementById('btn-retry').addEventListener('click',function(){ AudioEngine.playSound('select'); startGame(0); });
+document.getElementById('btn-go-menu').addEventListener('click',function(){ AudioEngine.playSound('select'); showScreen('menu-screen'); AudioEngine.startMusic('menu'); document.getElementById('ui-overlay').classList.add('hidden'); document.getElementById('touch-controls').classList.add('hidden'); });
+document.getElementById('btn-next-level').addEventListener('click',function(){ AudioEngine.playSound('select'); nextLevel(); });
+document.getElementById('btn-play-again').addEventListener('click',function(){ AudioEngine.playSound('select'); startGame(0); });
+document.getElementById('btn-win-menu').addEventListener('click',function(){ AudioEngine.playSound('select'); showScreen('menu-screen'); AudioEngine.startMusic('menu'); document.getElementById('ui-overlay').classList.add('hidden'); document.getElementById('touch-controls').classList.add('hidden'); });
+
+// Settings
+document.getElementById('vol-music').addEventListener('input',function(){ AudioEngine.updateVolumes(); });
+document.getElementById('vol-sfx').addEventListener('input',function(){ AudioEngine.updateVolumes(); });
+document.getElementById('quality-select').addEventListener('change',function(e){ Config.quality=e.target.value; });
+document.getElementById('fps-select').addEventListener('change',function(e){ Config.showFPS=e.target.value==='on'; });
+document.getElementById('fullscreen-select').addEventListener('change',function(e){
+  if(e.target.value==='on'){ if(document.documentElement.requestFullscreen) document.documentElement.requestFullscreen(); }
+  else{ if(document.exitFullscreen) document.exitFullscreen(); }
+});
+document.getElementById('difficulty-select').addEventListener('change',function(e){ Config.difficulty=e.target.value; });
+
+// Pause key
+window.addEventListener('keydown',function(e){
+  if(e.key==='p'||e.key==='P'){
+    if(gameState==='playing'){
+      gameState='paused';
+      document.getElementById('pause-screen').classList.remove('hidden');
+      AudioEngine.playSound('pause');
+      AudioEngine.stopMusic();
+    } else if(gameState==='paused'){
+      gameState='playing';
+      document.getElementById('pause-screen').classList.add('hidden');
+      AudioEngine.startMusic('level'+(currentLevel+1));
+    }
+  }
+  if(e.key==='Escape'){
+    if(gameState==='playing'){
+      gameState='paused';
+      document.getElementById('pause-screen').classList.remove('hidden');
+      AudioEngine.stopMusic();
+    }
+  }
+});
+
+// Init
+AudioEngine.init();
+AudioEngine.startMusic('menu');
+if(!frameId) gameLoop();
+</script>
+</body>
+</html>
